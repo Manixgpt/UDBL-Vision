@@ -13,7 +13,12 @@ import androidx.room.RoomDatabase
         Recourse::class,
         ScheduleItem::class,
         ChatMessage::class,
-        Annonce::class
+        Annonce::class,
+        SyllabusDocument::class,
+        AttendanceScan::class,
+        TpSubmission::class,
+        ForumMessage::class,
+        StageOffer::class
     ],
     version = 1,
     exportSchema = false
@@ -26,6 +31,11 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun scheduleDao(): ScheduleDao
     abstract fun chatDao(): ChatDao
     abstract fun annonceDao(): AnnonceDao
+    abstract fun syllabusDao(): SyllabusDao
+    abstract fun attendanceScanDao(): AttendanceScanDao
+    abstract fun tpSubmissionDao(): TpSubmissionDao
+    abstract fun forumMessageDao(): ForumMessageDao
+    abstract fun stageOfferDao(): StageOfferDao
 
     companion object {
         @Volatile

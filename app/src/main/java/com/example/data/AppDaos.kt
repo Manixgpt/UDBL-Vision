@@ -34,6 +34,9 @@ interface AcademicResultDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertResults(results: List<AcademicResult>)
+
+    @Query("DELETE FROM academic_results")
+    suspend fun clearResults()
 }
 
 @Dao
@@ -76,4 +79,58 @@ interface AnnonceDao {
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAnnonces(annonces: List<Annonce>)
+}
+
+@Dao
+interface SyllabusDao {
+    @Query("SELECT * FROM syllabus_documents")
+    fun getAllSyllabusFlow(): Flow<List<SyllabusDocument>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSyllabi(syllabus: List<SyllabusDocument>)
+
+    @Query("UPDATE syllabus_documents SET isDownloaded = :isDownloaded, downloadPath = :path WHERE id = :id")
+    suspend fun updateDownloadStatus(id: Int, isDownloaded: Boolean, path: String)
+}
+
+@Dao
+interface AttendanceScanDao {
+    @Query("SELECT * FROM attendance_scans ORDER BY scanTimeMillis DESC")
+    fun getAllScansFlow(): Flow<List<AttendanceScan>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertScan(scan: AttendanceScan)
+}
+
+@Dao
+interface TpSubmissionDao {
+    @Query("SELECT * FROM tp_submissions ORDER BY deadlineMillis ASC")
+    fun getAllTpsFlow(): Flow<List<TpSubmission>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertTps(tps: List<TpSubmission>)
+
+    @Update
+    suspend fun updateTp(tp: TpSubmission)
+}
+
+@Dao
+interface ForumMessageDao {
+    @Query("SELECT * FROM forum_messages WHERE courseModule = :module ORDER BY timestampMillis ASC")
+    fun getMessagesForModuleFlow(module: String): Flow<List<ForumMessage>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertForumMessage(msg: ForumMessage)
+}
+
+@Dao
+interface StageOfferDao {
+    @Query("SELECT * FROM stage_offers")
+    fun getAllOffersFlow(): Flow<List<StageOffer>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertOffers(offers: List<StageOffer>)
+
+    @Query("UPDATE stage_offers SET isApplied = :applied WHERE id = :id")
+    suspend fun setApplied(id: Int, applied: Boolean)
 }

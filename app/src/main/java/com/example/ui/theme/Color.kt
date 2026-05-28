@@ -2,8 +2,8 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val BluePrimary = Color(0xFF6366F1) // Indigo-500 Accent
-val BluePrimaryDark = Color(0xFF1E1B4B) // Indigo-950 Background
+val BluePrimary = Color(0xFF00054F) // Majestic UDBL Navy Blue
+val BluePrimaryDark = Color(0xFF0114C7) // Brighter UDBL Accent Blue
 val GoldAccent = Color(0xFFFBBF24) // Elegant Amber/Gold Accent
 
 val DarkBackground = Color(0xFF0F1115) // Deep Slate / Black

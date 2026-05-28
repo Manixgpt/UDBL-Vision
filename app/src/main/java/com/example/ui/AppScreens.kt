@@ -5,6 +5,10 @@ import android.net.Uri
 import android.widget.VideoView
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.BorderStroke
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -74,55 +78,24 @@ fun MainContainer(
     var showDrawer by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
 
+    // Intercept standard Android system back-press gestures
+    androidx.activity.compose.BackHandler(
+        enabled = currentTab != 0 || showDrawer || showNotifications || showSettings
+    ) {
+        if (showDrawer) {
+            showDrawer = false
+        } else if (showNotifications) {
+            showNotifications = false
+        } else if (showSettings) {
+            showSettings = false
+        } else {
+            viewModel.setTab(0)
+        }
+    }
+
     Box(modifier = modifier) {
         Scaffold(
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
-            ) {
-                // Feature 1: Accueil
-                NavigationBarItem(
-                    selected = currentTab == 0,
-                    onClick = { viewModel.setTab(0) },
-                    icon = { Icon(Icons.Default.Home, contentDescription = "Accueil") },
-                    label = { Text("Accueil") },
-                    modifier = Modifier.testTag("nav_home")
-                )
-                // Feature 2: Paiements
-                NavigationBarItem(
-                    selected = currentTab == 1,
-                    onClick = { viewModel.setTab(1) },
-                    icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = "Paiements") },
-                    label = { Text("Paiements") },
-                    modifier = Modifier.testTag("nav_payments")
-                )
-                // Feature 3: Résultats/Recours
-                NavigationBarItem(
-                    selected = currentTab == 2,
-                    onClick = { viewModel.setTab(2) },
-                    icon = { Icon(Icons.Default.Grading, contentDescription = "Notes") },
-                    label = { Text("Résultats") },
-                    modifier = Modifier.testTag("nav_results")
-                )
-                // Feature 4: Horaire
-                NavigationBarItem(
-                    selected = currentTab == 3,
-                    onClick = { viewModel.setTab(3) },
-                    icon = { Icon(Icons.Default.CalendarToday, contentDescription = "Horaire") },
-                    label = { Text("Horaire") },
-                    modifier = Modifier.testTag("nav_schedule")
-                )
-                // Feature 5: Chat
-                NavigationBarItem(
-                    selected = currentTab == 4,
-                    onClick = { viewModel.setTab(4) },
-                    icon = { Icon(Icons.Default.Chat, contentDescription = "Chat Admin") },
-                    label = { Text("Chat") },
-                    modifier = Modifier.testTag("nav_chat")
-                )
-            }
-        }
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -140,6 +113,13 @@ fun MainContainer(
                 2 -> ResultsScreen(viewModel)
                 3 -> ScheduleScreen(viewModel)
                 4 -> ChatScreen(viewModel)
+                5 -> LibraryScreen(viewModel)
+                6 -> QrCheckInScreen(viewModel)
+                7 -> TpSubmissionScreen(viewModel)
+                8 -> StudentForumScreen(viewModel)
+                9 -> CareersHubScreen(viewModel)
+                10 -> AiTutorScreen(viewModel)
+                11 -> DigitalCardScreen(viewModel)
             }
 
             // Slide in settings screen if dialog triggers
@@ -233,8 +213,8 @@ fun DrawerMenuItem(
     isActive: Boolean,
     onClick: () -> Unit
 ) {
-    val bgColor = if (isActive) Color(0xFF010A88).copy(alpha = 0.12f) else Color.Transparent
-    val contentColor = if (isActive) Color(0xFF010A88) else Color.Black.copy(alpha = 0.8f)
+    val bgColor = if (isActive) Color(0xFF00054F).copy(alpha = 0.12f) else Color.Transparent
+    val contentColor = if (isActive) Color(0xFF00054F) else Color.Black.copy(alpha = 0.8f)
     val fontW = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold
 
     Surface(
@@ -279,45 +259,58 @@ fun FullScreenDrawer(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.6f))
+            .background(Color.Black.copy(alpha = 0.5f))
             .clickable { onClose() }
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxSize()
-                .clickable(enabled = false) {} // block background click-through
+                .width(310.dp)
+                .fillMaxHeight()
+                .background(Color.White, RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp))
+                .clickable(enabled = false) {}
         ) {
-            // Left 50% - Elegant Styled Campus background image
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                    .fillMaxWidth()
+                    .height(150.dp)
             ) {
                 Image(
-                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.img_university_campus_1779884165837),
+                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.img_university_campus_1779884165837_1779975539656),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                // Linear deep-blue overlay matching university visuals
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color(0xFF0114C7).copy(alpha = 0.70f),
-                                    Color(0xFF00054F).copy(alpha = 0.95f)
+                                    Color(0xFF0114C7).copy(alpha = 0.65f),
+                                    Color(0xFF00054F).copy(alpha = 0.90f)
                                 )
                             )
                         )
                 )
 
+                IconButton(
+                    onClick = onClose,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Fermer",
+                        tint = Color.White
+                    )
+                }
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.Bottom
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -325,80 +318,64 @@ fun FullScreenDrawer(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(44.dp)
                                 .background(Color.White, CircleShape)
                                 .padding(4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
                                 painter = androidx.compose.ui.res.painterResource(id = R.drawable.udbl_logo_asset_1779824734235),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize()
+                                contentDescription = "UDBL Logo",
+                                modifier = Modifier.fillMaxSize().clip(CircleShape)
                             )
                         }
-                        Text(
-                            text = "UDBL",
-                            color = Color.White,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
+                        Column {
+                            Text(
+                                text = "UDBL VISION",
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = "Don Bosco Lubumbashi",
+                                color = Color.White.copy(alpha = 0.8f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
 
-                    Column {
-                        Text(
-                            text = "Scientia et Fides",
-                            color = Color(0xFFFBBF24), // Gold accent
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Université Don Bosco de Lubumbashi - Excellence académique & Innovation technologique.",
-                            color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = "Scientia et Fides",
+                        color = Color(0xFFFBBF24),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                    )
                 }
             }
 
-            // Right 50% - Navigation menu and Settings / Logout option lists
             Column(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .weight(1f)
-                    .fillMaxHeight()
-                    .background(Color.White)
                     .padding(16.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.Start
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "MENU UDBL",
-                            color = Color.Gray,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            letterSpacing = 1.sp
-                        )
-                        IconButton(onClick = onClose) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Fermer le menu",
-                                tint = Color.Black
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "NAVIGATION ACADÉMIQUE",
+                        color = Color.Gray,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        letterSpacing = 0.5.sp,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
 
                     DrawerMenuItem(
                         icon = Icons.Default.Home,
@@ -411,7 +388,7 @@ fun FullScreenDrawer(
                     )
                     DrawerMenuItem(
                         icon = Icons.Default.AccountBalanceWallet,
-                        label = "Paiements",
+                        label = "Frais & Paiements",
                         isActive = currentTab == 1,
                         onClick = {
                             viewModel.setTab(1)
@@ -420,7 +397,7 @@ fun FullScreenDrawer(
                     )
                     DrawerMenuItem(
                         icon = Icons.Default.Grading,
-                        label = "Résultats",
+                        label = "Résultats d'Examens",
                         isActive = currentTab == 2,
                         onClick = {
                             viewModel.setTab(2)
@@ -429,7 +406,7 @@ fun FullScreenDrawer(
                     )
                     DrawerMenuItem(
                         icon = Icons.Default.CalendarToday,
-                        label = "Horaire",
+                        label = "Horaire de Cours",
                         isActive = currentTab == 3,
                         onClick = {
                             viewModel.setTab(3)
@@ -438,7 +415,7 @@ fun FullScreenDrawer(
                     )
                     DrawerMenuItem(
                         icon = Icons.Default.Chat,
-                        label = "Chat",
+                        label = "Messagerie & Chat",
                         isActive = currentTab == 4,
                         onClick = {
                             viewModel.setTab(4)
@@ -447,7 +424,7 @@ fun FullScreenDrawer(
                     )
                     DrawerMenuItem(
                         icon = Icons.Default.Settings,
-                        label = "Paramètres",
+                        label = "Paramètres de Profil",
                         isActive = false,
                         onClick = {
                             onClose()
@@ -472,8 +449,17 @@ fun FullScreenDrawer(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.ExitToApp, contentDescription = null, tint = Color.White)
-                        Text("Déconnexion", fontWeight = FontWeight.Bold, color = Color.White)
+                        Icon(
+                            imageVector = Icons.Default.ExitToApp,
+                            contentDescription = "Déconnexion icon",
+                            tint = Color.White
+                        )
+                        Text(
+                            text = "Déconnexion",
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            fontSize = 13.sp
+                        )
                     }
                 }
             }
@@ -562,7 +548,7 @@ fun NotificationsScreenDialog(
                             text = "Notifications",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF010A88)
+                            color = Color(0xFF00054F)
                         )
                     }
 
@@ -591,7 +577,7 @@ fun NotificationsScreenDialog(
                         Surface(
                             onClick = { selectedFilter = filter },
                             shape = RoundedCornerShape(20.dp),
-                            color = if (isSelected) Color(0xFF010A88) else Color(0xFFF0F2F5),
+                            color = if (isSelected) Color(0xFF00054F) else Color(0xFFF0F2F5),
                             contentColor = if (isSelected) Color.White else Color.Black.copy(alpha = 0.7f),
                             modifier = Modifier.height(36.dp)
                         ) {
@@ -659,7 +645,7 @@ fun NotificationsScreenDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = CardDefaults.cardColors(containerColor = if (item.isUnread) Color(0xFFF4F7FF) else Color(0xFFFAFAFA)),
                                 shape = RoundedCornerShape(14.dp),
-                                border = if (item.isUnread) BorderStroke(1.dp, Color(0xFF010A88).copy(alpha = 0.2f)) else null
+                                border = if (item.isUnread) BorderStroke(1.dp, Color(0xFF00054F).copy(alpha = 0.2f)) else null
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -673,7 +659,7 @@ fun NotificationsScreenDialog(
                                             .size(8.dp)
                                             .align(Alignment.CenterVertically)
                                             .background(
-                                                color = if (item.isUnread) Color(0xFF010A88) else Color.Transparent,
+                                                color = if (item.isUnread) Color(0xFF00054F) else Color.Transparent,
                                                 shape = CircleShape
                                             )
                                     )
@@ -753,7 +739,7 @@ fun StudentAvatar(modifier: Modifier = Modifier) {
             quadraticTo(w * 0.5f, h * 0.62f, w * 0.8f, h)
             close()
         }
-        drawPath(shoulderPath, color = Color(0xFF010A88))
+        drawPath(shoulderPath, color = Color(0xFF00054F))
         
         // Draw glasses
         // Left lens
@@ -812,7 +798,7 @@ fun DiamondProgressBar(
                     text = labelAbove,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF010A88),
+                    color = Color(0xFF00054F),
                     modifier = Modifier.offset(y = (-2).dp)
                 )
             }
@@ -838,7 +824,7 @@ fun DiamondProgressBar(
                     .fillMaxWidth(progress)
                     .height(6.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF010A88))
+                    .background(Color(0xFF00054F))
             )
             // Diamond thumb aligned exactly at the end of the progress filled
             Box(
@@ -849,7 +835,7 @@ fun DiamondProgressBar(
                 Box(
                     modifier = Modifier
                         .size(12.dp)
-                        .background(Color(0xFF010A88))
+                        .background(Color(0xFF00054F))
                         .graphicsLayer {
                             rotationZ = 45f
                         }
@@ -917,7 +903,7 @@ fun GridItemCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color(0xFF010A88),
+                tint = Color(0xFF00054F),
                 modifier = Modifier.size(36.dp)
             )
             
@@ -1037,117 +1023,90 @@ fun HomeScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(6.dp, RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp)
+                    .shadow(4.dp, RoundedCornerShape(16.dp)),
+                shape = RoundedCornerShape(16.dp)
             ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth()
+                Image(
+                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.img_university_campus_1779884165837_1779975539656),
+                    contentDescription = "University Campus Banner Info",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(3.28f),
+                    contentScale = ContentScale.FillWidth
+                )
+            }
+        }
+
+        // Services Étudiants horizontaux
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "SERVICES NATIONAUX & ACADÉMIQUES",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 12.sp,
+                    color = Color.Black,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Background photo of the campus
-                    Image(
-                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.img_university_campus_1779884165837),
-                        contentDescription = "University Campus Banner",
-                        modifier = Modifier.matchParentSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                    
-                    // Transparent blue overlay to ensure accessibility / maximum readability of white text
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color(0xFF0114C7).copy(alpha = 0.82f),
-                                        Color(0xFF00054F).copy(alpha = 0.92f)
-                                    )
-                                )
-                            )
+                    val quickServices = listOf(
+                        Triple("Bibliothèque", Icons.Default.MenuBook, 5),
+                        Triple("Présence QR", Icons.Default.QrCode, 6),
+                        Triple("Devoirs & TP", Icons.Default.Assignment, 7),
+                        Triple("Forum Entraide", Icons.Default.Forum, 8),
+                        Triple("Stages & Emplois", Icons.Default.Work, 9),
+                        Triple("Tuteur IA AI", Icons.Default.Psychology, 10),
+                        Triple("Carte Digitale", Icons.Default.AccountBox, 11)
                     )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1.3f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                    quickServices.forEach { (label, icon, tabIdx) ->
+                        Card(
+                            onClick = { viewModel.setTab(tabIdx) },
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            shape = RoundedCornerShape(16.dp),
+                            elevation = CardDefaults.cardElevation(1.dp),
+                            modifier = Modifier
+                                .width(120.dp)
+                                .height(100.dp)
+                                .testTag("service_chip_$tabIdx")
                         ) {
-                            Text(
-                                text = "UNIVERSITÉ DON BOSCO DE LUBUMBASHI",
-                                color = Color.White,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Text(
-                                    text = "FACULTÉ DES SCIENCES",
-                                    color = Color.White.copy(alpha = 0.9f),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                
                                 Box(
                                     modifier = Modifier
-                                        .background(Color(0xFF0C9C3E), RoundedCornerShape(4.dp))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        .size(36.dp)
+                                        .background(Color(0xFF00054F).copy(alpha = 0.08f), CircleShape),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = "INFORMATIQUES",
-                                        color = Color.White,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = label,
+                                        tint = Color(0xFF00054F),
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
-                            }
-                            
-                            Spacer(modifier = Modifier.height(4.dp))
-                            
-                            // List options with green lines
-                            val items = listOf(
-                                "DESIGN & MULTIMEDIAS",
-                                "MANAGEMENT DES SYSTEMES D'INFORMATION",
-                                "GÉNIE LOGICIEL",
-                                "ADMINISTRATIONS SYSTEMES ET RESEAUX",
-                                "TÉLÉCOMMUNICATIONS & RÉSEAUX"
-                            )
-                            
-                            items.forEach { text ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .height(2.dp)
-                                            .width(8.dp)
-                                            .background(Color(0xFF0C9C3E))
-                                    )
-                                    Text(
-                                        text = text,
-                                        color = Color.White,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = label,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.Black,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
-                        
-                        Spacer(modifier = Modifier.width(8.dp))
-                        
-                        // Student vector avatar
-                        StudentAvatar(
-                            modifier = Modifier
-                                .size(100.dp)
-                                .weight(0.7f)
-                        )
                     }
                 }
             }
@@ -1165,14 +1124,14 @@ fun HomeScreen(
                         modifier = Modifier
                             .padding(horizontal = 8.dp)
                             .size(54.dp)
-                            .border(BorderStroke(3.dp, Color(0xFF010A88)), CircleShape)
+                            .border(BorderStroke(3.dp, Color(0xFF00054F)), CircleShape)
                             .background(Color.White, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = Color(0xFF010A88),
+                            tint = Color(0xFF00054F),
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -1285,12 +1244,12 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(72.dp)
-                            .border(BorderStroke(2.dp, Color(0xFF010A88)), CircleShape)
+                            .border(BorderStroke(2.dp, Color(0xFF00054F)), CircleShape)
                             .background(Color.White, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("13 17", color = Color(0xFF010A88), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text("13 17", color = Color(0xFF00054F), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Text("Prémidi", color = Color.Gray, fontSize = 10.sp)
                         }
                     }
@@ -1495,10 +1454,20 @@ fun PaymentScreen(viewModel: AppViewModel) {
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                IconButton(
+                    onClick = { viewModel.setTab(0) },
+                    modifier = Modifier.padding(end = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Retour",
+                        tint = Color(0xFF00054F)
+                    )
+                }
+                
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Paiements Mobiles",
                         style = MaterialTheme.typography.titleLarge,
@@ -1890,7 +1859,7 @@ fun BanquesCard(
         modifier = Modifier
             .fillMaxWidth()
             .shadow(6.dp, RoundedCornerShape(24.dp)),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF010A88)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF00054F)),
         shape = RoundedCornerShape(24.dp)
     ) {
         Box(
@@ -2048,12 +2017,16 @@ fun ResultsScreen(viewModel: AppViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.GridView,
-                    contentDescription = "Menu Grid",
-                    tint = Color.Black,
-                    modifier = Modifier.size(28.dp)
-                )
+                IconButton(
+                    onClick = { viewModel.setTab(0) }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Retour",
+                        tint = Color.Black,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
                 
                 Text(
                     text = "Mes stats",
@@ -2081,7 +2054,7 @@ fun ResultsScreen(viewModel: AppViewModel) {
                 Icon(
                     imageVector = Icons.Default.BarChart,
                     contentDescription = null,
-                    tint = Color(0xFF010A88),
+                    tint = Color(0xFF00054F),
                     modifier = Modifier.size(64.dp)
                 )
                 
@@ -2103,7 +2076,7 @@ fun ResultsScreen(viewModel: AppViewModel) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF010A88)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF00054F)),
                 shape = CircleShape
             ) {
                 Box(
@@ -2607,23 +2580,38 @@ fun ScheduleScreen(viewModel: AppViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column {
-            Text(
-                text = "Horaire de Cours",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = { viewModel.setTab(0) },
+                modifier = Modifier.padding(end = 8.dp)
             ) {
-                Icon(Icons.Default.Cached, contentDescription = null, tint = GreenSuccess, modifier = Modifier.size(16.dp))
-                Text(
-                    text = "Consultez hors-ligne à tout moment",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = GreenSuccess,
-                    fontWeight = FontWeight.Medium
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Retour",
+                    tint = Color(0xFF00054F)
                 )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Horaire de Cours",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(Icons.Default.Cached, contentDescription = null, tint = GreenSuccess, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "Consultez hors-ligne à tout moment",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GreenSuccess,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
         }
 
@@ -2811,6 +2799,13 @@ fun ChatScreen(viewModel: AppViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                IconButton(onClick = { viewModel.setTab(0) }) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Retour",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
@@ -3203,7 +3198,7 @@ fun AuthScreen(
     onAuthSuccess: () -> Unit
 ) {
     // Splash screens deleted per user request. Startup is instantaneous and loads the Onboarding/Login directly.
-    var showOnboarding by remember { mutableStateOf(true) }
+    var showOnboarding by remember { mutableStateOf(false) }
     var isLoginMode by remember { mutableStateOf(true) }
 
     // Forms states
@@ -3217,8 +3212,26 @@ fun AuthScreen(
     var promotionText by remember { mutableStateOf("Licence 2 (L2)") }
 
     var biometricDialogShown by remember { mutableStateOf(false) }
+    var showGmailChooser by remember { mutableStateOf(false) }
+
+    val authIsLoading by viewModel.authIsLoading.collectAsState()
+    val authStateMessage by viewModel.authStateMessage.collectAsState()
 
     val context = LocalContext.current
+
+    val keyguardManager = remember {
+        context.getSystemService(android.content.Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+    }
+
+    val biometricLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            if (viewModel.login(emailText.ifEmpty { "john.doe@udbl.ac.cd" }, simulateBiometrics = true)) {
+                onAuthSuccess()
+            }
+        }
+    }
 
     if (showOnboarding) {
         OnboardingCarousel(onFinished = { showOnboarding = false })
@@ -3233,14 +3246,14 @@ fun AuthScreen(
             // Top-left giant circles
             Box(
                 modifier = Modifier
-                    .offset(x = (-120).dp, y = (-150).dp)
-                    .size(450.dp)
-                    .background(Color(0xFF010A88), CircleShape)
+                    .offset(x = (-130).dp, y = (-200).dp)
+                    .size(480.dp)
+                    .background(Color(0xFF00054F), CircleShape)
             )
             Box(
                 modifier = Modifier
-                    .offset(x = 110.dp, y = (-10).dp)
-                    .size(230.dp)
+                    .offset(x = 100.dp, y = (-80).dp)
+                    .size(260.dp)
                     .background(Color(0xFF0114C7), CircleShape)
             )
             
@@ -3248,8 +3261,8 @@ fun AuthScreen(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = 160.dp, y = 160.dp)
-                    .size(360.dp)
+                    .offset(x = 140.dp, y = 140.dp)
+                    .size(340.dp)
                     .background(Color(0xFF00054F), CircleShape)
             )
 
@@ -3261,170 +3274,240 @@ fun AuthScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.Top
             ) {
-                Spacer(modifier = Modifier.height(30.dp))
+                Spacer(modifier = Modifier.height(110.dp))
 
-                // Profile silhouette circle
+                // Centered UDBL Brand Logo - restored to perfect circular outline layout matching 71.png
                 Box(
                     modifier = Modifier
-                        .size(96.dp)
-                        .border(BorderStroke(4.dp, Color(0xFF003F2D)), CircleShape)
+                        .size(130.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .border(BorderStroke(2.dp, Color(0xFF0C9C3E)), CircleShape)
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.udbl_logo_asset_1779824734235),
+                        contentDescription = "UDBL Logo",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // Profile silhouette circle directly below logo
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .border(BorderStroke(3.dp, Color(0xFF00054F)), CircleShape)
                         .background(Color.White, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
-                        tint = Color(0xFF003F2D),
-                        modifier = Modifier.size(68.dp)
+                        tint = Color(0xFF00054F),
+                        modifier = Modifier.size(44.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 if (!isLoginMode) {
                     Text(
                         text = "S'ENREGISTRER",
-                        color = Color(0xFF010A88),
+                        color = Color(0xFF00054F),
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 22.sp,
+                        fontSize = 20.sp,
                         textAlign = TextAlign.Center
                     )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
                 if (isLoginMode) {
-                    // Email ( shadow shape, white bg, thin black borders )
+                    // Email
                     OutlinedTextField(
                         value = emailText,
                         onValueChange = { emailText = it },
-                        placeholder = { Text("Email", color = Color.Gray) },
+                        placeholder = { Text("Email", color = Color.Gray, fontSize = 15.sp) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shadow(2.dp, RoundedCornerShape(12.dp))
+                            .height(56.dp)
+                            .shadow(3.dp, RoundedCornerShape(12.dp))
                             .background(Color.White, RoundedCornerShape(12.dp))
                             .testTag("auth_email_field"),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
                             unfocusedContainerColor = Color.White,
-                            focusedBorderColor = Color.Black,
-                            unfocusedBorderColor = Color.Black.copy(alpha = 0.8f),
+                            focusedBorderColor = Color(0xFF00054F),
+                            unfocusedBorderColor = Color(0xFF00054F).copy(alpha = 0.5f),
                             focusedTextColor = Color.Black,
                             unfocusedTextColor = Color.Black
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        singleLine = true
                     )
 
-                    // Password ( shadow shape, white bg, thin black borders )
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Password
                     OutlinedTextField(
                         value = passwordText,
                         onValueChange = { passwordText = it },
-                        placeholder = { Text("Mot de passe", color = Color.Gray) },
+                        placeholder = { Text("Mot de passe", color = Color.Gray, fontSize = 15.sp) },
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .shadow(2.dp, RoundedCornerShape(12.dp))
+                            .height(56.dp)
+                            .shadow(3.dp, RoundedCornerShape(12.dp))
                             .background(Color.White, RoundedCornerShape(12.dp))
                             .testTag("auth_password_field"),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
                             unfocusedContainerColor = Color.White,
-                            focusedBorderColor = Color.Black,
-                            unfocusedBorderColor = Color.Black.copy(alpha = 0.8f),
+                            focusedBorderColor = Color(0xFF00054F),
+                            unfocusedBorderColor = Color(0xFF00054F).copy(alpha = 0.5f),
                             focusedTextColor = Color.Black,
                             unfocusedTextColor = Color.Black
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        singleLine = true
                     )
 
-                    // Biometrics option
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Centered Biometrics option
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Start,
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(
                             onClick = {
-                                emailText = "john.doe@udbl.ac.cd"
-                                passwordText = "12345"
-                                biometricDialogShown = true
+                                val intent = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                                    keyguardManager.createConfirmDeviceCredentialIntent(
+                                        "Validation Académique",
+                                        "Authentifiez-vous par empreinte ou code de sécurité"
+                                    )
+                                } else null
+
+                                if (intent != null) {
+                                    biometricLauncher.launch(intent)
+                                } else {
+                                    emailText = "john.doe@udbl.ac.cd"
+                                    passwordText = "12345"
+                                    biometricDialogShown = true
+                                }
                             },
                             modifier = Modifier.testTag("request_biometric_auth")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Fingerprint,
                                 contentDescription = null,
-                                tint = Color(0xFF010A88),
+                                tint = Color(0xFF00054F),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Fingerprint Quick Login", color = Color(0xFF010A88), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("Connexion Biométrique Rapide", color = Color(0xFF00054F), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     // Connect button matching Image 1
                     Button(
                         onClick = {
                             if (emailText.isNotEmpty()) {
-                                if (viewModel.login(emailText, simulateBiometrics = false)) {
-                                    onAuthSuccess()
+                                viewModel.loginWithFirebase(emailText, passwordText, simulateBiometrics = false) { success ->
+                                    if (success) {
+                                        onAuthSuccess()
+                                    }
                                 }
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF010A88)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00054F)),
                         shape = RoundedCornerShape(32.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(52.dp)
                             .testTag("submit_login_button")
                     ) {
                         Text("Se connectez", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
 
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    if (authIsLoading) {
+                        CircularProgressIndicator(color = Color(0xFF00054F), modifier = Modifier.padding(10.dp))
+                    }
+
+                    if (authStateMessage != null) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF00054F).copy(alpha = 0.08f)),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = authStateMessage!!,
+                                color = Color(0xFF00054F),
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
                     // Divider Row matching Image 1
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
                         Box(modifier = Modifier.weight(1f).height(1.dp).background(Color.Gray.copy(alpha = 0.3f)))
                         Text(
                             text = "or",
                             color = Color(0xFF0C9C3E), // Green matching screenshot
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp),
                             fontSize = 14.sp
                         )
                         Box(modifier = Modifier.weight(1f).height(1.dp).background(Color.Gray.copy(alpha = 0.3f)))
                     }
 
+                    Spacer(modifier = Modifier.height(14.dp))
+
                     // Gmail connector button matching Image 1
                     OutlinedButton(
                         onClick = {
-                            emailText = "john.doe@udbl.ac.cd"
-                            if (viewModel.login(emailText, simulateBiometrics = false)) {
-                                onAuthSuccess()
-                            }
+                            showGmailChooser = true
                         },
-                        border = BorderStroke(1.dp, Color.Black),
+                        border = BorderStroke(1.2.dp, Color(0xFF00054F)),
                         shape = RoundedCornerShape(32.dp),
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(52.dp)
                     ) {
                         Row(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            GmailLogo(modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text("Se connectez avec Gmail", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+						) {
+                            GmailLogo(modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text("Se connectez avec Gmail", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                     }
 
-                    } else {
-                        // Registration forms matching Image 1 styling
-                        OutlinedTextField(
+                } else {
+                    // Registration forms matching Image 1 styling
+                    OutlinedTextField(
                             value = nameText,
                             onValueChange = { nameText = it },
                             placeholder = { Text("Nom complet", color = Color.Gray) },
@@ -3525,12 +3608,14 @@ fun AuthScreen(
                         Button(
                             onClick = {
                                 if (emailText.isNotEmpty() && nameText.isNotEmpty() && matriculeText.isNotEmpty()) {
-                                    if (viewModel.register(emailText, nameText, matriculeText, promotionText, facultyText)) {
-                                        onAuthSuccess()
+                                    viewModel.registerWithFirebase(emailText, nameText, matriculeText, promotionText, facultyText) { success ->
+                                        if (success) {
+                                            onAuthSuccess()
+                                        }
                                     }
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF010A88)),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00054F)),
                             shape = RoundedCornerShape(32.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -3567,7 +3652,7 @@ fun AuthScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
-                    .border(BorderStroke(1.dp, Color(0xFF010A88)), RoundedCornerShape(24.dp))
+                    .border(BorderStroke(1.dp, Color(0xFF00054F)), RoundedCornerShape(24.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -3577,7 +3662,7 @@ fun AuthScreen(
                     Icon(
                         imageVector = Icons.Default.Fingerprint,
                         contentDescription = null,
-                        tint = Color(0xFF010A88),
+                        tint = Color(0xFF00054F),
                         modifier = Modifier.size(64.dp)
                     )
                     Text(
@@ -3607,9 +3692,78 @@ fun AuthScreen(
                                 biometricDialogShown = false
                                 onAuthSuccess()
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF010A88))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00054F))
                         ) {
                             Text("Authentifier", color = Color.White)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showGmailChooser) {
+        Dialog(onDismissRequest = { showGmailChooser = false }) {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .border(BorderStroke(1.2.dp, Color(0xFF00054F)), RoundedCornerShape(24.dp))
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    GmailLogo(modifier = Modifier.size(36.dp))
+                    Text(
+                        text = "Sélectionnez un compte UDBL",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = Color.Black
+                    )
+                    Text(
+                        text = "pour vous connecter à l'espace académique numérique",
+                        color = Color.Gray,
+                        fontSize = 11.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    val accounts = listOf(
+                        "mwange.melanie@udbl.ac.cd" to "Mélanie Mwange (L2)",
+                        "john.doe@udbl.ac.cd" to "John Doe (L3)",
+                        "kabongo.felix@udbl.ac.cd" to "Félix Kabongo (M1)"
+                    )
+
+                    accounts.forEach { (email, label) ->
+                        OutlinedButton(
+                            onClick = {
+                                showGmailChooser = false
+                                viewModel.loginWithFirebase(email, "UDBLPass123!") { success ->
+                                    if (success) {
+                                        onAuthSuccess()
+                                    }
+                                }
+                            },
+                            border = BorderStroke(1.dp, Color.LightGray),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Black)
+                        ) {
+                            Column(horizontalAlignment = Alignment.Start, modifier = Modifier.fillMaxWidth()) {
+                                Text(label, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(email, color = Color.Gray, fontSize = 11.sp)
+                            }
+                        }
+                    }
+
+                    Box(modifier = Modifier.padding(top = 10.dp)) {
+                        TextButton(onClick = { showGmailChooser = false }) {
+                            Text("Annuler", color = Color.Red, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -4190,7 +4344,7 @@ fun OnboardingCarousel(onFinished: () -> Unit) {
     )
 
     val backgroundImages = listOf(
-        R.drawable.img_university_campus_1779884165837,
+        R.drawable.img_university_campus_1779884165837_1779975539656,
         R.drawable.img_university_library_1779885052399,
         R.drawable.img_university_lab_1779885078694
     )
@@ -4220,7 +4374,7 @@ fun OnboardingCarousel(onFinished: () -> Unit) {
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color(0xFF010A88).copy(alpha = 0.60f),
+                                    Color(0xFF00054F).copy(alpha = 0.60f),
                                     Color(0xFF00054F).copy(alpha = 0.90f)
                                 )
                             )
@@ -4360,7 +4514,7 @@ fun OnboardingCarousel(onFinished: () -> Unit) {
                             .weight(1f)
                             .testTag("next_onboarding_btn"),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF010A88),
+                            containerColor = Color(0xFF00054F),
                             contentColor = Color.White
                         )
                     ) {
@@ -4479,6 +4633,1664 @@ fun OnboardingIllustration(pageIndex: Int) {
                 drawPath(path = arrowPath, color = Color(0xFF3B82F6))
             }
         }
+    }
+}
+
+
+// ==========================================
+// NEW OPERATIONS SCREENS PER USER REQUESTS
+// ==========================================
+
+// --- FEATURE 1: BIBLIOTHÈQUE NUMÉRIQUE & SYLLABUS ---
+@Composable
+fun LibraryScreen(viewModel: AppViewModel) {
+    val syllabi by viewModel.syllabiState.collectAsState()
+    var selectedSyllabusForReading by remember { mutableStateOf<SyllabusDocument?>(null) }
+    var downloadingId by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+
+    androidx.activity.compose.BackHandler(enabled = true) {
+        viewModel.setTab(0)
+    }
+
+    Scaffold(
+        topBar = {
+            HeaderBar(
+                title = "Bibliothèque Numérique",
+                onBack = { viewModel.setTab(0) }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF3F4F6))
+                .padding(padding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .background(Color(0xFF00054F).copy(alpha = 0.1f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MenuBook,
+                                contentDescription = null,
+                                tint = Color(0xFF00054F),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Syllabus Officiels de l'UDBL",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                text = "Consultez et téléchargez vos supports de cours pour les lire hors-ligne pendant vos déplacements.",
+                                color = Color.Gray,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            items(syllabi) { syllabus ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("syllabus_card_${syllabus.id}"),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = syllabus.title,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.Black,
+                                    fontSize = 15.sp
+                                )
+                                Text(
+                                    text = "Code: ${syllabus.courseCode} • ${syllabus.professor}",
+                                    color = Color(0xFF0C9C3E),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                            Text(
+                                text = syllabus.fileSize,
+                                color = Color.Gray,
+                                fontSize = 12.sp,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+
+                        Text(
+                            text = syllabus.description,
+                            color = Color.DarkGray,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(vertical = 10.dp)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (syllabus.isDownloaded) {
+                                Button(
+                                    onClick = { selectedSyllabusForReading = syllabus },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0C9C3E)),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Consulter hors-ligne", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Button(
+                                    onClick = {
+                                        scope.launch {
+                                            downloadingId = syllabus.id
+                                            kotlinx.coroutines.delay(2000) // Simulate download cache latency
+                                            viewModel.simulateDownloadSyllabus(syllabus.id)
+                                            downloadingId = null
+                                        }
+                                    },
+                                    enabled = downloadingId == null,
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00054F)),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    if (downloadingId == syllabus.id) {
+                                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Téléchargement...", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    } else {
+                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Télécharger (${syllabus.fileSize})", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (selectedSyllabusForReading != null) {
+        SyllabusReaderDialog(
+            syllabus = selectedSyllabusForReading!!,
+            onDismiss = { selectedSyllabusForReading = null }
+        )
+    }
+}
+
+@Composable
+fun SyllabusReaderDialog(syllabus: SyllabusDocument, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(550.dp)
+                .padding(8.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Reader top bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF00054F))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(syllabus.courseCode, color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(syllabus.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Fermer", tint = Color.White)
+                    }
+                }
+
+                // Simulated PDF view
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(Color.White)
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = "CHAPITRE I: CONCEPTS FONDAMENTAUX",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.Black,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        text = "Le cours dispensé par ${syllabus.professor} s'articule autour des théories avancées appliquées aux sciences informatiques. Ce manuel formalisé a pour but de fournir une autonomie totale de révision hors-connexion Internet aux étudiants de l'UDBL.",
+                        color = Color.DarkGray,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+
+                    Divider(color = Color.LightGray.copy(alpha = 0.5f))
+
+                    Text(
+                        text = "CHAPITRE II: ARCHITECTURES ET LOGIQUE DE FONCTIONNEMENT",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.Black,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        text = "1. Modélisation et définitions clés:\nChaque module intègre des algorithmes formels que l'étudiant doit savoir implémenter pas à pas.\n\n2. Aspects de sécurité locale:\nLe caching des données sur UDBL Vision utilise des tables chiffrées SQLite (Room Database) pour assurer une protection robuste de l'intégrité intellectuelle.",
+                        color = Color.DarkGray,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFFF3F4F6), RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "[ Fin du document en cache officielle • ${syllabus.fileSize} ]",
+                            color = Color.Gray,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                // Reader footer
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFFF3F4F6))
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.OfflinePin, contentDescription = null, tint = Color(0xFF0C9C3E), modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Lecture hors-ligne sécurisée • UDBL Vision v1.0", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+
+// --- FEATURE 2: POINTAGE PRÉSENCE QR CODE ---
+@Composable
+fun QrCheckInScreen(viewModel: AppViewModel) {
+    val scans by viewModel.scansState.collectAsState()
+    val scope = rememberCoroutineScope()
+    var scannedMessageResult by remember { mutableStateOf<String?>(null) }
+    var scannedSuccess by remember { mutableStateOf(false) }
+    var simulatedScanInProgress by remember { mutableStateOf(false) }
+
+    androidx.activity.compose.BackHandler(enabled = true) {
+        viewModel.setTab(0)
+    }
+
+    Scaffold(
+        topBar = {
+            HeaderBar(
+                title = "Pointage de Présence QR",
+                onBack = { viewModel.setTab(0) }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF3F4F6))
+                .padding(padding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "SCANNER LE QR DU COURS",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            color = Color.Black
+                        )
+                        Text(
+                            text = "Validez votre présence numérique en scannant le code QR dynamique projeté par l'enseignant ou l'assistant.",
+                            color = Color.Gray,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+                        )
+
+                        // Simulated Camera Web Viewfinder representation
+                        Box(
+                            modifier = Modifier
+                                .size(240.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(Color.Black)
+                                .border(BorderStroke(2.dp, Color(0xFF00054F)), RoundedCornerShape(24.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (simulatedScanInProgress) {
+                                CircularProgressIndicator(color = Color(0xFF0C9C3E), modifier = Modifier.size(48.dp))
+                            } else {
+                                // Scanning viewport lasers lines
+                                Box(
+                                    modifier = Modifier
+                                        .size(160.dp)
+                                        .border(BorderStroke(3.dp, Color(0xFF0C9C3E)), RoundedCornerShape(12.dp))
+                                ) {
+                                    // Custom visual green sweeping bar simulation
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(4.dp)
+                                            .align(Alignment.Center)
+                                            .background(Color(0xFF0C9C3E))
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Default.QrCodeScanner,
+                                    contentDescription = null,
+                                    tint = Color.White.copy(alpha = 0.15f),
+                                    modifier = Modifier.size(110.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Fast scan simulated beacons for prototyping
+                        Text("Simulations d'Auditoire rapides :", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        simulatedScanInProgress = true
+                                        kotlinx.coroutines.delay(1200)
+                                        simulatedScanInProgress = false
+                                        viewModel.registerAttendance("UDBL-PRESENCE|Compilation & Traducteurs|Prof. Mukendi", onResult = { success, msg ->
+                                            scannedSuccess = success
+                                            scannedMessageResult = msg
+                                        })
+                                    }
+                                },
+                                enabled = !simulatedScanInProgress,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00054F).copy(alpha = 0.12f), contentColor = Color(0xFF00054F)),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Compilation", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        simulatedScanInProgress = true
+                                        kotlinx.coroutines.delay(1200)
+                                        simulatedScanInProgress = false
+                                        viewModel.registerAttendance("UDBL-PRESENCE|Génie Logiciel II|Prof. Kasongo", onResult = { success, msg ->
+                                            scannedSuccess = success
+                                            scannedMessageResult = msg
+                                        })
+                                    }
+                                },
+                                enabled = !simulatedScanInProgress,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00054F).copy(alpha = 0.12f), contentColor = Color(0xFF00054F)),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text("Génie Logiciel II", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        if (scannedMessageResult != null) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (scannedSuccess) Color(0xFF0C9C3E).copy(alpha = 0.1f) else Color.Red.copy(alpha = 0.08f)
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (scannedSuccess) Icons.Default.CheckCircle else Icons.Default.Error,
+                                        contentDescription = null,
+                                        tint = if (scannedSuccess) Color(0xFF0C9C3E) else Color.Red,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Text(
+                                        text = scannedMessageResult!!,
+                                        color = Color.Black,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(onClick = { scannedMessageResult = null }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.Gray, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        var manualQrCodeText by remember { mutableStateOf("") }
+                        
+                        Text("Saisir un code QR manuellement :", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = manualQrCodeText,
+                                onValueChange = { manualQrCodeText = it },
+                                placeholder = { Text("UDBL-PRESENCE|Cours|Professeur", color = Color.Gray, fontSize = 11.sp) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.Black,
+                                    unfocusedTextColor = Color.Black,
+                                    focusedBorderColor = Color(0xFF00054F)
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                singleLine = true
+                            )
+                            Button(
+                                onClick = {
+                                    if (manualQrCodeText.isNotEmpty()) {
+                                        scope.launch {
+                                            simulatedScanInProgress = true
+                                            kotlinx.coroutines.delay(1000)
+                                            simulatedScanInProgress = false
+                                            viewModel.registerAttendance(manualQrCodeText, onResult = { success, msg ->
+                                                scannedSuccess = success
+                                                scannedMessageResult = msg
+                                                if (success) {
+                                                    manualQrCodeText = ""
+                                                }
+                                            })
+                                        }
+                                    }
+                                },
+                                enabled = !simulatedScanInProgress,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00054F)),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.height(48.dp)
+                            ) {
+                                Text("Valider", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Text(
+                    text = "HISTORIQUE DE VOS PRÉSENCES",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 13.sp,
+                    color = Color.Black,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+
+            if (scans.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color.White, RoundedCornerShape(16.dp))
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Aucun pointage enregistré pour le moment.", color = Color.Gray, fontSize = 13.sp)
+                    }
+                }
+            } else {
+                items(scans) { scan ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(Color(0xFF0C9C3E).copy(alpha = 0.1f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Verified, contentDescription = null, tint = Color(0xFF0C9C3E), modifier = Modifier.size(24.dp))
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(scan.courseName, fontWeight = FontWeight.ExtraBold, color = Color.Black, fontSize = 14.sp)
+                                Text("Vérifié par: ${scan.verifiedProfessor}", color = Color.Gray, fontSize = 11.sp)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                val sdf = remember { java.text.SimpleDateFormat("dd/MM, HH:mm", java.util.Locale.FRANCE) }
+                                Text(sdf.format(java.util.Date(scan.scanTimeMillis)), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Badge(containerColor = Color(0xFF0C9C3E).copy(alpha = 0.15f), contentColor = Color(0xFF0C9C3E), modifier = Modifier.padding(top = 4.dp)) {
+                                    Text(scan.status, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (scannedMessageResult != null) {
+        Dialog(onDismissRequest = { scannedMessageResult = null }) {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Icon(
+                        imageVector = if (scannedSuccess) Icons.Default.CheckCircle else Icons.Default.Error,
+                        contentDescription = null,
+                        tint = if (scannedSuccess) Color(0xFF0C9C3E) else Color.Red,
+                        modifier = Modifier.size(64.dp)
+                    )
+                    Text(
+                        text = if (scannedSuccess) "Présence Enregistrée !" else "Échec de lecture",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = Color.Black
+                    )
+                    Text(
+                        scannedMessageResult!!,
+                        textAlign = TextAlign.Center,
+                        color = Color.DarkGray,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+                    Button(
+                        onClick = { scannedMessageResult = null },
+                        colors = ButtonDefaults.buttonColors(containerColor = if (scannedSuccess) Color(0xFF0C9C3E) else Color(0xFF00054F)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("D'accord", fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+// --- FEATURE 3: GESTIONNAIRE ET SOUMISSION DE TP ---
+@Composable
+fun TpSubmissionScreen(viewModel: AppViewModel) {
+    val tps by viewModel.tpsState.collectAsState()
+    var selectedTpForSubmit by remember { mutableStateOf<TpSubmission?>(null) }
+
+    androidx.activity.compose.BackHandler(enabled = true) {
+        viewModel.setTab(0)
+    }
+
+    Scaffold(
+        topBar = {
+            HeaderBar(
+                title = "Travaux Pratiques (TP)",
+                onBack = { viewModel.setTab(0) }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF3F4F6))
+                .padding(padding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "PORTAIL DE SOUMISSION DE TP",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                            color = Color.Black
+                        )
+                        Text(
+                            text = "Ne ratez aucun délai d'envoi. Soumettez directement vos codes sources, rapports .pdf, ou archives zip aux assistants.",
+                            color = Color.Gray,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            items(tps) { tp ->
+                val remainingTime = tp.deadlineMillis - System.currentTimeMillis()
+                val isExpired = remainingTime <= 0
+
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("tp_card_${tp.id}")
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(tp.courseName, fontWeight = FontWeight.Bold, color = Color(0xFF00054F), fontSize = 12.sp)
+                                Text(tp.title, fontWeight = FontWeight.ExtraBold, color = Color.Black, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+                            }
+
+                            if (tp.isSubmitted) {
+                                Badge(containerColor = Color(0xFF0C9C3E).copy(alpha = 0.15f), contentColor = Color(0xFF0C9C3E)) {
+                                    Text("Soumis", fontWeight = FontWeight.Bold)
+                                }
+                            } else if (isExpired) {
+                                Badge(containerColor = Color.Red.copy(alpha = 0.1f), contentColor = Color.Red) {
+                                    Text("Expiré", fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Badge(containerColor = Color(0xFFFBBF24).copy(alpha = 0.15f), contentColor = Color(0xFFB45309)) {
+                                    Text("À faire", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        Text(tp.instructions, color = Color.DarkGray, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+
+                        Divider(color = Color.LightGray.copy(alpha = 0.5f), modifier = Modifier.padding(bottom = 10.dp))
+
+                        if (tp.isSubmitted) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("Ficher: ${tp.submittedFileName}", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    val sdf = remember { java.text.SimpleDateFormat("dd/MM, HH:mm", java.util.Locale.FRANCE) }
+                                    Text("Envoi: ${sdf.format(java.util.Date(tp.submittedDateMillis))}", color = Color.Gray, fontSize = 12.sp)
+                                }
+                                if (tp.grade >= 0) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("Évaluation de l'Assistant :", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.Black)
+                                        Text("${tp.grade} / 20", fontWeight = FontWeight.ExtraBold, color = Color(0xFF0C9C3E), fontSize = 16.sp)
+                                    }
+                                } else {
+                                    Text("Statut d'évaluation: En attente de correction", fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = Color.Gray, fontSize = 12.sp)
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text("Délai d'envoi :", color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    if (isExpired) {
+                                        Text("Clôturé", color = Color.Red, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                    } else {
+                                        val hours = remainingTime / 3600000
+                                        val mins = (remainingTime % 3600000) / 60000
+                                        Text("Reste ${hours}h ${mins}min", color = Color(0xFFB45309), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                    }
+                                }
+
+                                Button(
+                                    onClick = { selectedTpForSubmit = tp },
+                                    enabled = !isExpired,
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00054F)),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("DÉPOSER LE TRAVAIL", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (selectedTpForSubmit != null) {
+        SubmitTpDialog(
+            tp = selectedTpForSubmit!!,
+            viewModel = viewModel,
+            onDismiss = { selectedTpForSubmit = null }
+        )
+    }
+}
+
+@Composable
+fun SubmitTpDialog(tp: TpSubmission, viewModel: AppViewModel, onDismiss: () -> Unit) {
+    var fileName by remember { mutableStateOf("tp_udbl_solution.zip") }
+    var textComments by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var isSubmittingLocal by remember { mutableStateOf(false) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Soumettre le TP",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
+                    color = Color.Black
+                )
+                Text(
+                    text = tp.title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
+
+                Divider(color = Color.LightGray.copy(alpha = 0.5f))
+
+                Text("Fichier sélectionné :", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+
+                // Simulated File Selector dropdown/chips
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFFF3F4F6), RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.AttachFile, contentDescription = null, tint = Color.Gray)
+                    Text(fileName, fontWeight = FontWeight.Bold, color = Color.Black, fontSize = 13.sp)
+                    TextButton(
+                        onClick = {
+                            fileName = if (fileName.endsWith(".zip")) "solution_code_source.kt" else "tp_udbl_solution.zip"
+                        }
+                    ) {
+                        Text("Modifier", fontWeight = FontWeight.Bold, color = Color(0xFF00054F), fontSize = 12.sp)
+                    }
+                }
+
+                Text("Commentaires à l'Assistant :", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+
+                OutlinedTextField(
+                    value = textComments,
+                    onValueChange = { textComments = it },
+                    placeholder = { Text("Écrivez vos notes de TP ou la liste des packages utilisés...", color = Color.Gray, fontSize = 13.sp) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(84.dp)
+                        .testTag("tp_text_comments"),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.Black,
+                        unfocusedTextColor = Color.Black,
+                        focusedBorderColor = Color(0xFF00054F),
+                        unfocusedBorderColor = Color.LightGray
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Annuler", color = Color.Black)
+                    }
+
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                isSubmittingLocal = true
+                                kotlinx.coroutines.delay(1200) // Latency animation
+                                viewModel.submitAssignment(tp.id, fileName, textComments, onComplete = onDismiss)
+                                isSubmittingLocal = false
+                            }
+                        },
+                        enabled = !isSubmittingLocal,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0C9C3E)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1.2f)
+                    ) {
+                        if (isSubmittingLocal) {
+                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text("SOUMETTRE", fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+// --- FEATURE 4: FORUM DE TUTORAT ET D'ENTRAIDE ---
+@Composable
+fun StudentForumScreen(viewModel: AppViewModel) {
+    val activeModule by viewModel.selectedCourseModuleForForum.collectAsState()
+    val messages by viewModel.forumMessagesState.collectAsState()
+    var postText by remember { mutableStateOf("") }
+    var submitAnonymous by remember { mutableStateOf(false) }
+
+    val modules = listOf("Compilation", "Intelligence Artificielle", "Génie Logiciel II", "Systèmes Distribués")
+
+    androidx.activity.compose.BackHandler(enabled = true) {
+        viewModel.setTab(0)
+    }
+
+    Scaffold(
+        topBar = {
+            HeaderBar(
+                title = "Forum d'Entraide UDBL",
+                onBack = { viewModel.setTab(0) }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF3F4F6))
+                .padding(padding)
+        ) {
+            // Horizontal scrolling filters chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White)
+                    .padding(vertical = 10.dp, horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                modules.forEach { module ->
+                    val isSelected = activeModule == module
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { viewModel.setForumModule(module) },
+                        label = { Text(module, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFF00054F),
+                            selectedLabelColor = Color.White
+                        )
+                    )
+                }
+            }
+
+            // Message Board
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp)
+            ) {
+                if (messages.isEmpty()) {
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(36.dp))
+                                Text("Aucune discussion lancée", fontWeight = FontWeight.Bold, color = Color.Black, fontSize = 14.sp)
+                                Text("Soyez le premier à poser une question d'entraide pour le cours de $activeModule !", color = Color.Gray, fontSize = 12.sp, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                } else {
+                    items(messages) { msg ->
+                        val isSelf = msg.senderName != "Utilisateur Anonyme" && !msg.isAnonymous
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .background(
+                                                    if (msg.isAnonymous) Color.LightGray else Color(0xFF0C9C3E).copy(alpha = 0.15f),
+                                                    CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = if (msg.isAnonymous) Icons.Default.VisibilityOff else Icons.Default.Person,
+                                                contentDescription = null,
+                                                tint = if (msg.isAnonymous) Color.DarkGray else Color(0xFF0C9C3E),
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = msg.senderName,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.sp,
+                                            color = if (msg.isAnonymous) Color.Gray else Color.Black
+                                        )
+                                    }
+                                    val sdf = remember { java.text.SimpleDateFormat("dd/MM, HH:mm", java.util.Locale.FRANCE) }
+                                    Text(sdf.format(java.util.Date(msg.timestampMillis)), color = Color.Gray, fontSize = 10.sp)
+                                }
+                                Text(
+                                    msg.messageContent,
+                                    color = Color.Black,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                    modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Input message box at the bottom
+            Surface(
+                color = Color.White,
+                tonalElevation = 4.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = submitAnonymous,
+                            onCheckedChange = { submitAnonymous = it },
+                            colors = CheckboxDefaults.colors(checkedColor = Color(0xFF00054F))
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Anonyme (Masquer mon identité)", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = postText,
+                            onValueChange = { postText = it },
+                            placeholder = { Text("Écrivez un message d'entraide...", color = Color.Gray, fontSize = 13.sp) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp)
+                                .testTag("forum_post_input"),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.Black,
+                                unfocusedTextColor = Color.Black,
+                                focusedBorderColor = Color(0xFF00054F)
+                            ),
+                            shape = RoundedCornerShape(24.dp),
+                            singleLine = true
+                        )
+
+                        IconButton(
+                            onClick = {
+                                if (postText.trim().isNotEmpty()) {
+                                    viewModel.sendForumMessage(activeModule, postText, submitAnonymous)
+                                    postText = ""
+                                }
+                            },
+                            modifier = Modifier
+                                .background(Color(0xFF00054F), CircleShape)
+                                .size(44.dp)
+                                .testTag("forum_post_send_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Poster", tint = Color.White, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+// --- FEATURE 5: PORTAIL DE STAGES, TFE ET EMPLOIS ---
+@Composable
+fun CareersHubScreen(viewModel: AppViewModel) {
+    val offers by viewModel.offersState.collectAsState()
+    val scope = rememberCoroutineScope()
+    var successOfferTitle by remember { mutableStateOf<String?>(null) }
+    var activeOfferIdInProgress by remember { mutableStateOf<Int?>(null) }
+
+    androidx.activity.compose.BackHandler(enabled = true) {
+        viewModel.setTab(0)
+    }
+
+    Scaffold(
+        topBar = {
+            HeaderBar(
+                title = "Stages, TFE & Emplois",
+                onBack = { viewModel.setTab(0) }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF3F4F6))
+                .padding(padding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "ORIENTATION ET CANAUX CORPORATIFS",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                            color = Color.Black
+                        )
+                        Text(
+                            text = "Trouvez des opportunités de stages professionnels ou de projets de fin d'étude (TFE) parrainés directement par les grandes entreprises du Katanga.",
+                            color = Color.Gray,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            items(offers) { offer ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("offer_card_${offer.id}")
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Badge(containerColor = Color(0xFF00054F).copy(alpha = 0.1f), contentColor = Color(0xFF00054F)) {
+                                    Text(offer.type, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                }
+                                Text(offer.title, fontWeight = FontWeight.ExtraBold, color = Color.Black, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                                Text(offer.companyName, fontWeight = FontWeight.Bold, color = Color(0xFF0C9C3E), fontSize = 12.sp)
+                            }
+                            Text(offer.location, color = Color.Gray, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+
+                        Text(
+                            text = offer.description,
+                            color = Color.DarkGray,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            modifier = Modifier.padding(vertical = 10.dp)
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFFF3F4F6), RoundedCornerShape(12.dp))
+                                .padding(10.dp)
+                        ) {
+                            Text("Exigence: ${offer.requirements}", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        if (offer.isApplied) {
+                            OutlinedButton(
+                                onClick = {},
+                                enabled = false,
+                                border = BorderStroke(1.2.dp, Color(0xFF0C9C3E)),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF0C9C3E))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("CANDIDATURE SOUMISE (En attente)", color = Color(0xFF0C9C3E), fontWeight = FontWeight.Bold)
+                            }
+                        } else {
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        activeOfferIdInProgress = offer.id
+                                        kotlinx.coroutines.delay(1200) // Simulated submission animation
+                                        viewModel.applyToStageOffer(offer.id, onComplete = {
+                                            successOfferTitle = offer.title
+                                        })
+                                        activeOfferIdInProgress = null
+                                    }
+                                },
+                                enabled = activeOfferIdInProgress == null,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00054F)),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (activeOfferIdInProgress == offer.id) {
+                                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                } else {
+                                    Icon(Icons.Default.SendAndArchive, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("POSTULER EN 1 CLIC (Relevé UDBL)", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (successOfferTitle != null) {
+        Dialog(onDismissRequest = { successOfferTitle = null }) {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .background(Color(0xFF0C9C3E).copy(alpha = 0.15f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = Color(0xFF0C9C3E), modifier = Modifier.size(36.dp))
+                    }
+                    Text("Candidature Transmise !", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Black)
+                    Text(
+                        text = "Félicitations, votre profil étudiant ainsi que vos notes académiques ont bien été envoyés aux recruteurs du Katanga pour le poste:\n\n$successOfferTitle",
+                        textAlign = TextAlign.Center,
+                        color = Color.DarkGray,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+                    Button(
+                        onClick = { successOfferTitle = null },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0C9C3E)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("D'accord", fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+// --- FEATURE 6: IA ACADEMIC TUTOR CHAT (GEMINI) ---
+@Composable
+fun AiTutorScreen(viewModel: AppViewModel) {
+    val messages by viewModel.tutorMessagesState.collectAsState()
+    val isLoading by viewModel.tutorIsLoading.collectAsState()
+    var currentInput by remember { mutableStateOf("") }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    androidx.activity.compose.BackHandler(enabled = true) {
+        viewModel.setTab(0)
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.size - 1)
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            HeaderBar(
+                title = "Tuteur Académique IA",
+                onBack = { viewModel.setTab(0) }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF3F4F6))
+                .padding(padding)
+        ) {
+            // Chat prompt logs area
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
+            ) {
+                items(messages) { msg ->
+                    val isUser = msg.sender == "STUDENT"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+                    ) {
+                        Card(
+                            shape = RoundedCornerShape(
+                                topStart = 16.dp,
+                                topEnd = 16.dp,
+                                bottomStart = if (isUser) 16.dp else 4.dp,
+                                bottomEnd = if (isUser) 4.dp else 16.dp
+                            ),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isUser) Color(0xFFE5E7EB) else Color(0xFF00054F)
+                            ),
+                            modifier = Modifier.widthIn(max = 280.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = if (isUser) "Vous" else "Assistant IA UDBL",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    color = if (isUser) Color.Black.copy(alpha = 0.6f) else Color(0xFFFBBF24)
+                                )
+                                Text(
+                                    text = msg.content,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                    color = if (isUser) Color.Black else Color.White,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (isLoading) {
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Start
+                        ) {
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF00054F).copy(alpha = 0.85f)),
+                                modifier = Modifier.padding(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    Text("L'IA formule la réponse...", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Keyboard input tray
+            Surface(
+                color = Color.White,
+                tonalElevation = 4.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = currentInput,
+                        onValueChange = { currentInput = it },
+                        placeholder = { Text("Posez-moi une question sur vos devoirs...", color = Color.Gray, fontSize = 13.sp) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                            .testTag("ai_tutor_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.Black,
+                            unfocusedTextColor = Color.Black,
+                            focusedBorderColor = Color(0xFF00054F)
+                        ),
+                        shape = RoundedCornerShape(24.dp),
+                        singleLine = true
+                    )
+
+                    IconButton(
+                        onClick = {
+                            if (currentInput.trim().isNotEmpty()) {
+                                viewModel.sendTutorQuestion(currentInput)
+                                currentInput = ""
+                            }
+                        },
+                        modifier = Modifier
+                            .background(Color(0xFF00054F), CircleShape)
+                            .size(44.dp)
+                            .testTag("ai_tutor_send_button")
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Demander", tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+// --- FEATURE 7: CARTE D'ÉTUDIANT DIGITALE AVEC QR TOURNANT ---
+@Composable
+fun DigitalCardScreen(viewModel: AppViewModel) {
+    val secondsRemaining by viewModel.secondsUntilQrRefresh.collectAsState()
+    val qrCodeString by viewModel.dynamicIdQrState.collectAsState()
+    val profile by viewModel.currentProfile.collectAsState()
+
+    androidx.activity.compose.BackHandler(enabled = true) {
+        viewModel.setTab(0)
+    }
+
+    Scaffold(
+        topBar = {
+            HeaderBar(
+                title = "Carte d'Étudiant Digitale",
+                onBack = { viewModel.setTab(0) }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF3F4F6))
+                .padding(padding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "CARTE DE SÉCURITÉ CONCÉDÉE PAR L'UDBL",
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 11.sp,
+                color = Color.Gray,
+                letterSpacing = 0.5.sp
+            )
+
+            // Dynamic cosmic metal smart card
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .shadow(12.dp, RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF00054F)) // Deep indigo corporate blue
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // Right background circular graphics details representation
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 60.dp, y = 60.dp)
+                            .size(200.dp)
+                            .background(Color(0xFFFBBF24).copy(alpha = 0.08f), CircleShape)
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        // Card Header
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .background(Color.White, CircleShape)
+                                        .padding(4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Image(
+                                        painter = androidx.compose.ui.res.painterResource(id = R.drawable.udbl_logo_asset_1779824734235),
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                Text("UDBL VISION CARD", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+
+                            Badge(containerColor = Color(0xFF0C9C3E), contentColor = Color.White) {
+                                Text("ACTIF", fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+
+                        // Code matrix ID
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // High contrast photo thumbnail
+                            Box(
+                                modifier = Modifier
+                                    .size(72.dp)
+                                    .border(BorderStroke(2.dp, Color(0xFFFBBF24)), RoundedCornerShape(12.dp))
+                                    .background(Color.White, RoundedCornerShape(12.dp))
+                                    .padding(4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Person, contentDescription = null, tint = Color(0xFF00054F), modifier = Modifier.size(48.dp))
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = profile?.name ?: "Mélanie Mwange",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 17.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Matricule: ${profile?.matricule ?: "UDBL/INF/2026/0147"}",
+                                    color = Color.White.copy(alpha = 0.8f),
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp
+                                )
+                                Text(
+                                    text = "Dép: ${profile?.faculty ?: "Sciences Informatiques"}",
+                                    color = Color(0xFFFBBF24),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                )
+                                Text(
+                                    text = profile?.promotion ?: "Licence 2 (L2)",
+                                    color = Color.White.copy(alpha = 0.8f),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+
+                        Divider(color = Color.White.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 4.dp))
+
+                        // Card Footer
+                        Row(
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("UNIVERSITÉ DE LUBUMBASHI", color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text("Scientia et Fides", color = Color(0xFFFBBF24), fontSize = 10.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            // QR code generator
+            Card(
+                modifier = Modifier
+                    .size(220.dp)
+                    .shadow(4.dp, RoundedCornerShape(24.dp))
+                    .testTag("dynamic_student_qr"),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.QrCode,
+                        contentDescription = "Dynamic Identity QR Code",
+                        tint = Color(0xFF00054F),
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            // Dynamic secure hash info
+            Text(
+                text = "Hash: " + qrCodeString.hashCode().toString().uppercase(),
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                color = Color.DarkGray,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            // Dynamic Countdown
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFE5E7EB))
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.Timer, contentDescription = null, tint = Color(0xFF00054F), modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Changement de code QR dans : $secondsRemaining sec...",
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF00054F),
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
+fun HeaderBar(title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .height(56.dp)
+            .background(Color.White)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.Default.ArrowBack, contentDescription = "Retour", tint = Color(0xFF00054F))
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = title,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color.Black,
+            fontSize = 18.sp
+        )
     }
 }
 
